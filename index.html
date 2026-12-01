@@ -1,77 +1,210 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Puppy Run Adventure</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#83d9ff">
+<title>Puppy Run Adventure - Advanced</title>
 <style>
-*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#9bdcff;font-family:system-ui,Arial;color:#17304a;touch-action:none}
-#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;z-index:2;font-weight:800;font-size:18px;text-shadow:0 1px white}
-.pill{background:#ffffffd9;border-radius:18px;padding:8px 13px;box-shadow:0 3px 10px #24506a33}
-#help{position:fixed;bottom:18px;left:0;right:0;text-align:center;z-index:2;font-weight:700;color:#17304a;text-shadow:0 1px white}
-#overlay{position:fixed;inset:0;display:grid;place-items:center;background:#102c4777;z-index:4}
-.panel{background:#fff;border-radius:24px;padding:26px;text-align:center;width:min(88vw,360px);box-shadow:0 12px 40px #102c4766}
-button{border:0;border-radius:18px;background:#ffb52e;color:#34220a;font-weight:900;font-size:18px;padding:13px 24px}
-h1{margin:0 0 8px;font-size:28px}p{line-height:1.45}
+:root{--navy:#17304a;--gold:#ffb52e;--cream:#fffdf7;--blue:#2478d4}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9bdcff;font-family:system-ui,-apple-system,Arial,sans-serif;color:var(--navy);touch-action:none}
+canvas{display:block}
+#hud{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:12px;right:12px;display:none;justify-content:space-between;gap:8px;z-index:3;font-weight:900;font-size:16px;pointer-events:none}
+.pill{background:#ffffffdf;border:1px solid #ffffffaa;border-radius:18px;padding:8px 12px;box-shadow:0 5px 16px #17304a20;white-space:nowrap}
+#levelPill{position:fixed;top:calc(env(safe-area-inset-top) + 62px);left:50%;transform:translateX(-50%);z-index:3;background:#17304ad9;color:white;border-radius:20px;padding:5px 13px;font-size:12px;font-weight:800;display:none}
+#help{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 12px);left:0;right:0;text-align:center;z-index:2;font-weight:800;font-size:13px;color:white;text-shadow:0 2px 4px #10283c;pointer-events:none}
+#overlay{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#103c5966,#102c4788);z-index:5;padding:18px;overflow:auto}
+.panel{background:var(--cream);border:1px solid #ffffff;border-radius:26px;padding:22px;text-align:center;width:min(92vw,430px);max-height:88dvh;overflow:auto;box-shadow:0 16px 50px #102c4766}
+h1{font-size:clamp(25px,7vw,34px);line-height:1.05;margin:2px 0 10px;color:#17304a}
+h2{font-size:22px;margin:0 0 10px}
+p{line-height:1.45;margin:8px 0 16px}
+button{border:0;border-radius:16px;background:var(--gold);color:#34220a;font-weight:900;font-size:16px;padding:13px 18px;min-height:46px;box-shadow:0 4px 0 #dc9419;cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #dc9419}
+button.secondary{background:#e9f3ff;color:#17304a;box-shadow:0 4px 0 #c6d9ee}
+button.dark{background:#17304a;color:white;box-shadow:0 4px 0 #0c2033}
+button:disabled{opacity:.48;filter:grayscale(.4)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.actions .wide{grid-column:1/-1}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.stat{background:#edf6ff;border-radius:14px;padding:10px 4px;font-weight:900}
+.stat small{display:block;font-size:11px;font-weight:700;opacity:.7}
+.list{display:grid;gap:9px;text-align:left;margin:14px 0}
+.item{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#edf6ff;padding:11px;border-radius:15px}
+.item strong{display:block}.item small{opacity:.7}
+.item button{font-size:13px;padding:9px 12px;min-height:38px}
+.skinDot{display:inline-block;width:27px;height:27px;border-radius:50%;border:3px solid white;box-shadow:0 1px 4px #0003;vertical-align:middle;margin-right:8px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 64px);transform:translateX(-50%);z-index:8;background:#17304aee;color:white;border-radius:20px;padding:10px 16px;font-weight:800;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+.hidden{display:none!important}
+@media(max-height:650px){.panel{padding:16px;max-height:92dvh}.stats{margin:8px 0}.actions{gap:7px}button{min-height:40px;padding:10px 14px}}
 </style>
 </head>
 <body>
-<div id="hud"><div class="pill">🐾 <span id="score">0</span></div><div class="pill">🦴 <span id="bones">0</span></div></div>
+<div id="hud">
+  <div class="pill">🏆 <span id="score">0</span></div>
+  <div class="pill">🪙 <span id="coins">0</span></div>
+  <div class="pill">🦴 <span id="runBones">0</span></div>
+  <div class="pill">❤️ <span id="lives">3</span></div>
+</div>
+<div id="levelPill">LEVEL 1</div>
 <div id="help">Swipe ◀ ▶ to move · Swipe up to jump</div>
-<div id="overlay"><div class="panel"><h1>🐶 Puppy Run Adventure</h1><p>Collect shiny bones and dodge the crates!</p><button id="start">START RUN</button></div></div>
+<div id="overlay">
+  <div class="panel" id="panel">
+    <h1>🐶 Puppy Run Adventure</h1>
+    <p>Run, collect shiny coins and bones, dodge crates, unlock new puppies and complete missions!</p>
+    <div class="stats">
+      <div class="stat">🪙 <span id="menuCoins">0</span><small>COINS</small></div>
+      <div class="stat">🦴 <span id="menuBones">0</span><small>BONES</small></div>
+      <div class="stat">🏆 <span id="menuBest">0</span><small>BEST</small></div>
+    </div>
+    <button id="startBtn" class="wide">▶ START RUN</button>
+    <div class="actions">
+      <button id="shopBtn" class="secondary">🐕 Puppy Shop</button>
+      <button id="missionsBtn" class="secondary">🎯 Missions</button>
+      <button id="settingsBtn" class="secondary wide">⚙️ Settings</button>
+    </div>
+    <p style="font-size:11px;opacity:.65;margin-bottom:0">Your progress is saved on this device.</p>
+  </div>
+</div>
+<div id="toast"></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bdcff); scene.fog=new THREE.Fog(0x9bdcff,22,65);
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,100); camera.position.set(0,5.2,9); camera.lookAt(0,1,-5);
-const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.shadowMap.enabled=true; document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xffffff,0x7e9b63,2)); const sun=new THREE.DirectionalLight(0xffffff,2.4); sun.position.set(-4,9,5); sun.castShadow=true; scene.add(sun);
+
+const $=id=>document.getElementById(id);
+const STORE='puppyRunAdvanced_v1';
+const skins=[
+ {id:'classic',name:'Golden Pup',color:0xb8753d,cost:0,emoji:'🐶'},
+ {id:'cream',name:'Creamy',color:0xe8c99a,cost:100,emoji:'🐕'},
+ {id:'choco',name:'Chocolate',color:0x754329,cost:180,emoji:'🐕‍🦺'},
+ {id:'snow',name:'Snowball',color:0xf1f3f5,cost:260,emoji:'🐩'},
+ {id:'mint',name:'Mint Buddy',color:0x69bda8,cost:400,emoji:'🐾'}
+];
+function fresh(){return {coins:0,bones:0,best:0,unlocked:['classic'],selected:'classic',sound:true,missionDate:new Date().toISOString().slice(0,10),mission:{coins:0,bones:0,score:0,claimed:[]}}}
+let save;
+try{save={...fresh(),...JSON.parse(localStorage.getItem(STORE)||'{}')};save.mission={...fresh().mission,...(save.mission||{})}}catch{save=fresh()}
+function persist(){localStorage.setItem(STORE,JSON.stringify(save));updateMenuStats()}
+function updateMenuStats(){$('menuCoins').textContent=save.coins;$('menuBones').textContent=save.bones;$('menuBest').textContent=save.best}
+function checkDaily(){let d=new Date().toISOString().slice(0,10);if(save.missionDate!==d){save.missionDate=d;save.mission={coins:0,bones:0,score:0,claimed:[]};persist()}}
+checkDaily();
+
+let audioCtx=null;
+function sound(freq=550,duration=.09,type='sine'){
+ if(!save.sound)return;
+ try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.09,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration)}catch{}
+}
+let toastTimer;
+function toast(t){let el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.opacity=0,1500)}
+
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bdcff);scene.fog=new THREE.Fog(0x9bdcff,25,78);
+const camera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.1,120);camera.position.set(0,5.4,9.5);camera.lookAt(0,1,-7);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x7e9b63,2.1));
+const sun=new THREE.DirectionalLight(0xffffff,2.3);sun.position.set(-5,10,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 const mat=(c,r=.8)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
-const grass=mat(0x68c66a), road=mat(0x555f6b), white=mat(0xffffff), brown=mat(0xb8753d), dark=mat(0x30251f), pink=mat(0xff9db5), gold=mat(0xffcf35);
-const ground=new THREE.Mesh(new THREE.BoxGeometry(30,.2,100),grass); ground.position.set(0,-.2,-30); ground.receiveShadow=true; scene.add(ground);
-const track=new THREE.Mesh(new THREE.BoxGeometry(8,.12,100),road); track.position.set(0,-.08,-30); scene.add(track);
-for(let z=8;z>-75;z-=6){for(let x of [-1.33,1.33]){let stripe=new THREE.Mesh(new THREE.BoxGeometry(.08,.02,2.5),white);stripe.position.set(x,0,z);scene.add(stripe)}}
+const grass=mat(0x68c66a),road=mat(0x596575),white=mat(0xffffff),dark=mat(0x30251f),gold=mat(0xffcf35,.35),crateMat=mat(0xc77b39);
+const ground=new THREE.Mesh(new THREE.BoxGeometry(34,.2,120),grass);ground.position.set(0,-.2,-38);ground.receiveShadow=true;scene.add(ground);
+const track=new THREE.Mesh(new THREE.BoxGeometry(8,.12,120),road);track.position.set(0,-.08,-38);track.receiveShadow=true;scene.add(track);
+const stripes=[];
+for(let z=10;z>-105;z-=6){for(let x of [-1.33,1.33]){let s=new THREE.Mesh(new THREE.BoxGeometry(.075,.025,2.5),white);s.position.set(x,0,z);scene.add(s);stripes.push(s)}}
+const scenery=[];
+function tree(x,z){let g=new THREE.Group();let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12,.17,1.1,7),mat(0x80532e));trunk.position.y=.48;g.add(trunk);let top=new THREE.Mesh(new THREE.ConeGeometry(.72,1.7,8),mat(0x258c55));top.position.y=1.65;g.add(top);g.position.set(x,0,z);scene.add(g);scenery.push(g)}
+for(let z=8;z>-100;z-=12){tree(-6.3,z);tree(6.3,z-5)}
+
 function puppy(){
- const g=new THREE.Group();
- const body=new THREE.Mesh(new THREE.SphereGeometry(.58,24,18),brown);body.scale.set(1.15,.8,1.35);body.position.y=.78;body.castShadow=true;g.add(body);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.48,24,18),brown);head.position.set(0,1.45,-.38);head.castShadow=true;g.add(head);
- for(let s of [-1,1]){let ear=new THREE.Mesh(new THREE.SphereGeometry(.2,16,12),dark);ear.scale.set(.65,1.5,.55);ear.position.set(s*.38,1.47,-.3);ear.rotation.z=s*.35;g.add(ear);
- let eye=new THREE.Mesh(new THREE.SphereGeometry(.055,12,8),dark);eye.position.set(s*.17,1.52,-.79);g.add(eye)}
- let muzzle=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),white);muzzle.scale.set(1,.65,.8);muzzle.position.set(0,1.28,-.78);g.add(muzzle);
- let nose=new THREE.Mesh(new THREE.SphereGeometry(.075,12,8),dark);nose.position.set(0,1.34,-.96);g.add(nose);
- for(let s of [-1,1]){let leg=new THREE.Mesh(new THREE.CylinderGeometry(.12,.15,.48,12),brown);leg.position.set(s*.36,.3,.25);g.add(leg);let leg2=leg.clone();leg2.position.z=-.48;g.add(leg2)}
- let tail=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,.5,12),brown);tail.position.set(0,.95,.8);tail.rotation.x=-1;g.add(tail);
+ const g=new THREE.Group(),coat=mat(0xb8753d),belly=mat(0xd69a65),eyeMat=mat(0x201914),whiteMat=mat(0xfff4e9),noseMat=mat(0x211b1b);
+ const body=new THREE.Mesh(new THREE.SphereGeometry(.58,24,18),coat);body.scale.set(1.15,.8,1.35);body.position.y=.78;body.castShadow=true;g.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.48,24,18),coat);head.position.set(0,1.45,-.38);head.castShadow=true;g.add(head);
+ for(let s of [-1,1]){let ear=new THREE.Mesh(new THREE.SphereGeometry(.2,16,12),dark);ear.scale.set(.65,1.5,.55);ear.position.set(s*.38,1.47,-.3);ear.rotation.z=s*.35;g.add(ear);let eye=new THREE.Mesh(new THREE.SphereGeometry(.055,12,8),eyeMat);eye.position.set(s*.17,1.52,-.79);g.add(eye)}
+ let muzzle=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),whiteMat);muzzle.scale.set(1,.65,.8);muzzle.position.set(0,1.28,-.78);g.add(muzzle);
+ let nose=new THREE.Mesh(new THREE.SphereGeometry(.075,12,8),noseMat);nose.position.set(0,1.34,-.96);g.add(nose);
+ const legs=[];for(let s of [-1,1]){let leg=new THREE.Mesh(new THREE.CylinderGeometry(.12,.15,.48,12),coat);leg.position.set(s*.36,.3,.25);g.add(leg);legs.push(leg);let leg2=leg.clone();leg2.position.z=-.48;g.add(leg2);legs.push(leg2)}
+ let tail=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,.5,12),coat);tail.position.set(0,.95,.8);tail.rotation.x=-1;g.add(tail);
+ g.userData.coatParts=[body,head,...legs];g.userData.tail=tail;g.userData.belly=belly;
  return g;
 }
 const dog=puppy();dog.position.set(0,0,3);scene.add(dog);
-const lanes=[-2.25,0,2.25];let lane=1,score=0,bones=0,active=false,jump=0,speed=.23,items=[];
+function applySkin(){let s=skins.find(x=>x.id===save.selected)||skins[0];dog.userData.coatParts.forEach(p=>p.material.color.setHex(s.color));dog.userData.tail.material.color.setHex(s.color)}
+applySkin();
+
+const lanes=[-2.25,0,2.25];let lane=1,score=0,runCoins=0,runBones=0,active=false,jump=0,speed=.24,items=[],spawnTimer=0,lives=3,invuln=0,last=0;
+const scoreEl=$('score'),coinsEl=$('coins'),bonesRunEl=$('runBones'),livesEl=$('lives'),overlay=$('overlay'),panel=$('panel'),levelPill=$('levelPill'),help=$('help');
+function hud(){scoreEl.textContent=score;coinsEl.textContent=save.coins;bonesRunEl.textContent=runBones;livesEl.textContent='❤️'.repeat(lives);levelPill.textContent='LEVEL '+(1+Math.floor(score/350))}
+function removeItems(){items.forEach(o=>scene.remove(o));items=[]}
+function addItem(mesh,type,x,z){mesh.position.set(x,type==='crate'?.48:.85,z);mesh.userData.type=type;scene.add(mesh);items.push(mesh)}
 function spawn(){
- const x=lanes[Math.floor(Math.random()*3)],z=-55;
- if(Math.random()<.62){let b=new THREE.Mesh(new THREE.TorusGeometry(.22,.09,10,18),gold);b.rotation.x=Math.PI/2;b.position.set(x,.9,z);b.userData={type:'bone'};scene.add(b);items.push(b)}
- else{let c=new THREE.Mesh(new THREE.BoxGeometry(.9,.9,.9),mat(0xc77b39));c.position.set(x,.45,z);c.castShadow=true;c.userData={type:'crate'};scene.add(c);items.push(c)}
+ const x=lanes[Math.floor(Math.random()*3)],z=-58,r=Math.random();
+ if(r<.38){let b=new THREE.Mesh(new THREE.TorusGeometry(.23,.085,10,18),gold);b.rotation.x=Math.PI/2;addItem(b,'bone',x,z)}
+ else if(r<.66){let c=new THREE.Mesh(new THREE.BoxGeometry(.9,.9,.9),crateMat);c.castShadow=true;addItem(c,'crate',x,z)}
+ else{let c=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.08,18),mat(0xffdf46,.3));c.rotation.x=Math.PI/2;addItem(c,'coin',x,z)}
 }
-let spawnTimer=0;const scoreEl=document.getElementById('score'),boneEl=document.getElementById('bones'),overlay=document.getElementById('overlay');
-function reset(){items.forEach(o=>scene.remove(o));items=[];lane=1;dog.position.x=0;score=0;bones=0;jump=0;speed=.23;spawnTimer=0;scoreEl.textContent='0';boneEl.textContent='0';active=true;overlay.style.display='none'}
-document.getElementById('start').onclick=reset;
+function updateMission(kind,n=1){save.mission[kind]=(save.mission[kind]||0)+n}
+function showMenu(title='🐶 Puppy Run Adventure',desc='Run, collect shiny coins and bones, dodge crates, unlock new puppies and complete missions!',body='menu'){
+ active=false;overlay.style.display='grid';$('hud').style.display='none';levelPill.style.display='none';help.style.display='none';
+ if(body==='menu'){
+ panel.innerHTML=`<h1>${title}</h1><p>${desc}</p><div class="stats"><div class="stat">🪙 <span id="menuCoins">${save.coins}</span><small>COINS</small></div><div class="stat">🦴 <span id="menuBones">${save.bones}</span><small>BONES</small></div><div class="stat">🏆 <span id="menuBest">${save.best}</span><small>BEST</small></div></div><button id="startBtn" class="wide">▶ START RUN</button><div class="actions"><button id="shopBtn" class="secondary">🐕 Puppy Shop</button><button id="missionsBtn" class="secondary">🎯 Missions</button><button id="settingsBtn" class="secondary wide">⚙️ Settings</button></div><p style="font-size:11px;opacity:.65;margin-bottom:0">Progress is saved on this device.</p>`;
+ $('startBtn').onclick=startRun;$('shopBtn').onclick=showShop;$('missionsBtn').onclick=showMissions;$('settingsBtn').onclick=showSettings;
+ }else{panel.innerHTML=title+desc}
+}
+function startRun(){
+ removeItems();lane=1;dog.position.set(0,0,3);dog.rotation.set(0,0,0);score=0;runCoins=0;runBones=0;jump=0;speed=.24;spawnTimer=0;lives=3;invuln=0;active=true;overlay.style.display='none';$('hud').style.display='flex';levelPill.style.display='block';help.style.display='block';hud();sound(620,.12);
+}
+function gameOver(){
+ active=false;save.best=Math.max(save.best,score);persist();sound(150,.35,'sawtooth');overlay.style.display='grid';$('hud').style.display='none';levelPill.style.display='none';help.style.display='none';
+ panel.innerHTML=`<h1>🏁 Run Over!</h1><p>Great run, little buddy!</p><div class="stats"><div class="stat">🏆 ${score}<small>SCORE</small></div><div class="stat">🪙 ${runCoins}<small>COINS</small></div><div class="stat">🦴 ${runBones}<small>BONES</small></div></div><p>Best score: <b>${save.best}</b></p><button id="againBtn" class="wide">🔄 PLAY AGAIN</button><div class="actions"><button id="homeBtn" class="secondary wide">⌂ MAIN MENU</button></div>`;
+ $('againBtn').onclick=startRun;$('homeBtn').onclick=()=>showMenu();
+}
 function move(d){if(active)lane=Math.max(0,Math.min(2,lane+d))}
-let startX=0,startY=0;addEventListener('touchstart',e=>{startX=e.touches[0].clientX;startY=e.touches[0].clientY},{passive:true});
-addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-startX,dy=e.changedTouches[0].clientY-startY;if(Math.abs(dx)>25)move(dx>0?1:-1);else if(dy<-25&&active&&jump===0)jump=.01},{passive:true});
-addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')move(-1);if(e.key==='ArrowRight'||e.key==='d')move(1);if((e.key==='ArrowUp'||e.key===' ')&&active&&jump===0)jump=.01});
-let last=0;
+let sx=0,sy=0;addEventListener('touchstart',e=>{if(e.touches.length){sx=e.touches[0].clientX;sy=e.touches[0].clientY}},{passive:true});
+addEventListener('touchend',e=>{if(!e.changedTouches.length)return;let dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>28&&Math.abs(dx)>Math.abs(dy))move(dx>0?1:-1);else if(dy<-28&&active&&jump===0){jump=.01;sound(430,.08)}},{passive:true});
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')move(-1);if(e.key==='ArrowRight'||e.key==='d')move(1);if((e.key==='ArrowUp'||e.key===' ')&&active&&jump===0){jump=.01;sound(430,.08)}});
+
+function showShop(){
+ overlay.style.display='grid';$('hud').style.display='none';help.style.display='none';
+ let rows=skins.map(s=>{let unlocked=save.unlocked.includes(s.id),selected=save.selected===s.id;return `<div class="item"><div><span class="skinDot" style="background:#${s.color.toString(16).padStart(6,'0')}"></span><strong>${s.name}</strong><small>${s.cost===0?'Starter puppy':s.cost+' coins'}</small></div><button data-skin="${s.id}" ${selected?'disabled':''} class="${unlocked?'secondary':''}">${selected?'SELECTED':unlocked?'USE':'UNLOCK'}</button></div>`}).join('');
+ panel.innerHTML=`<h2>🐕 Puppy Shop</h2><p>Wallet: 🪙 <b>${save.coins}</b> coins</p><div class="list">${rows}</div><button id="shopBack" class="dark wide">BACK TO MENU</button>`;
+ panel.querySelectorAll('[data-skin]').forEach(b=>b.onclick=()=>{let s=skins.find(x=>x.id===b.dataset.skin);if(save.unlocked.includes(s.id)){save.selected=s.id;applySkin();persist();showShop();toast(s.name+' selected!')}else if(save.coins>=s.cost){save.coins-=s.cost;save.unlocked.push(s.id);save.selected=s.id;applySkin();persist();sound(800,.15);showShop();toast('New puppy unlocked!')}else toast('Not enough coins yet!')});
+ $('shopBack').onclick=()=>showMenu();
+}
+function showMissions(){
+ checkDaily();let m=save.mission;
+ const defs=[{key:'coins',name:'Coin Collector',target:25,reward:40,icon:'🪙'},{key:'bones',name:'Bone Hunter',target:8,reward:35,icon:'🦴'},{key:'score',name:'Run Champion',target:500,reward:60,icon:'🏆'}];
+ let rows=defs.map(d=>{let done=m[d.key]>=d.target,claimed=m.claimed.includes(d.key);return `<div class="item"><div><strong>${d.icon} ${d.name}</strong><small>${Math.min(m[d.key],d.target)} / ${d.target} · Reward ${d.reward} coins</small></div><button data-claim="${d.key}" ${!done||claimed?'disabled':''}>${claimed?'CLAIMED':done?'CLAIM':'IN PROGRESS'}</button></div>`}).join('');
+ panel.innerHTML=`<h2>🎯 Daily Missions</h2><p>Complete missions to earn bonus coins. Resets daily.</p><div class="list">${rows}</div><button id="missionBack" class="dark wide">BACK TO MENU</button>`;
+ panel.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>{let d=defs.find(x=>x.key===b.dataset.claim);if(m[d.key]>=d.target&&!m.claimed.includes(d.key)){m.claimed.push(d.key);save.coins+=d.reward;persist();sound(780,.16);showMissions();toast('Reward collected!')}});$('missionBack').onclick=()=>showMenu();
+}
+function showSettings(){
+ panel.innerHTML=`<h2>⚙️ Settings</h2><p>Sound effects: <b>${save.sound?'ON':'OFF'}</b></p><button id="soundToggle" class="secondary wide">${save.sound?'🔊 TURN SOUND OFF':'🔇 TURN SOUND ON'}</button><div style="height:10px"></div><button id="settingsBack" class="dark wide">BACK TO MENU</button>`;
+ $('soundToggle').onclick=()=>{save.sound=!save.sound;persist();showSettings();if(save.sound)sound(650,.1)};$('settingsBack').onclick=()=>showMenu();
+}
+$('startBtn').onclick=startRun;$('shopBtn').onclick=showShop;$('missionsBtn').onclick=showMissions;$('settingsBtn').onclick=showSettings;
+updateMenuStats();
+
 function animate(t){requestAnimationFrame(animate);let dt=Math.min((t-last)/16.67,2)||1;last=t;
- if(active){dog.position.x+=(lanes[lane]-dog.position.x)*.22;dog.rotation.z=(lanes[lane]-dog.position.x)*-.08;
- if(jump>0){jump+=.055*dt;dog.position.y=Math.sin(Math.min(jump,Math.PI)) *1.55;if(jump>=Math.PI){jump=0;dog.position.y=0}}
- spawnTimer+=dt;if(spawnTimer>34){spawn();spawnTimer=0}
- for(let i=items.length-1;i>=0;i--){let o=items[i];o.position.z+=speed*dt;if(o.userData.type==='bone')o.rotation.y+=.08*dt;
- if(Math.abs(o.position.z-dog.position.z)<.85&&Math.abs(o.position.x-dog.position.x)<.8){
- if(o.userData.type==='bone'){bones++;boneEl.textContent=bones;scene.remove(o);items.splice(i,1);continue}
- if(dog.position.y<.7){active=false;overlay.style.display='grid';overlay.querySelector('h1').textContent='Run Over! 🐾';overlay.querySelector('p').textContent=`Score: ${score} · Bones: ${bones}`;document.getElementById('start').textContent='PLAY AGAIN';}
- else{scene.remove(o);items.splice(i,1);continue}
+ if(active){
+  dog.position.x+=(lanes[lane]-dog.position.x)*.22;dog.rotation.z=(lanes[lane]-dog.position.x)*-.08;
+  dog.userData.tail.rotation.z=Math.sin(t*.012)*.18;
+  if(jump>0){jump+=.055*dt;dog.position.y=Math.sin(Math.min(jump,Math.PI))*1.5;if(jump>=Math.PI){jump=0;dog.position.y=0}}
+  if(invuln>0){invuln-=dt;dog.visible=Math.floor(invuln*8)%2===0}else dog.visible=true;
+  spawnTimer+=dt;if(spawnTimer>Math.max(21,34-score/90)){spawn();spawnTimer=0}
+  for(let i=items.length-1;i>=0;i--){let o=items[i];o.position.z+=speed*dt;if(o.userData.type!=='crate')o.rotation.y+=.08*dt;
+   if(Math.abs(o.position.z-dog.position.z)<.85&&Math.abs(o.position.x-dog.position.x)<.8){
+    if(o.userData.type==='bone'){runBones++;save.bones++;updateMission('bones');boneElSafe();sound(720,.08);scene.remove(o);items.splice(i,1);continue}
+    if(o.userData.type==='coin'){runCoins++;save.coins++;updateMission('coins');coinsEl.textContent=save.coins;persist();sound(950,.06);scene.remove(o);items.splice(i,1);continue}
+    if(invuln<=0&&dog.position.y<.7){lives--;invuln=65;sound(120,.2,'square');scene.remove(o);items.splice(i,1);hud();if(lives<=0){updateMission('score',score);gameOver()}continue}
+    if(dog.position.y>=.7){scene.remove(o);items.splice(i,1);continue}
+   }
+   if(o.position.z>8){scene.remove(o);items.splice(i,1)}
+  }
+  score+=Math.ceil(dt);updateMission('score',Math.ceil(dt));scoreEl.textContent=score;speed=Math.min(.48,.24+score/4500);hud();
  }
- if(o.position.z>8){scene.remove(o);items.splice(i,1)}
- }
- score++;scoreEl.textContent=score;speed=Math.min(.42,.23+score/5000);
- }
- renderer.render(scene,camera)}
+ // scrolling lane marks and scenery for a moving-world effect
+ for(let s of stripes){s.position.z+=active?speed*dt:.08*dt;if(s.position.z>12)s.position.z=-102}
+ for(let tr of scenery){tr.position.z+=active?speed*dt:.08*dt;if(tr.position.z>12)tr.position.z=-105}
+ renderer.render(scene,camera);
+}
+function boneElSafe(){bonesRunEl.textContent=runBones;persist()}
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
-</body></html>
+</body>
+</html>
