@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Puppy Run Adventure</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#9bdcff;font-family:system-ui,Arial;color:#17304a;touch-action:none}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;z-index:2;font-weight:800;font-size:18px;text-shadow:0 1px white}
+.pill{background:#ffffffd9;border-radius:18px;padding:8px 13px;box-shadow:0 3px 10px #24506a33}
+#help{position:fixed;bottom:18px;left:0;right:0;text-align:center;z-index:2;font-weight:700;color:#17304a;text-shadow:0 1px white}
+#overlay{position:fixed;inset:0;display:grid;place-items:center;background:#102c4777;z-index:4}
+.panel{background:#fff;border-radius:24px;padding:26px;text-align:center;width:min(88vw,360px);box-shadow:0 12px 40px #102c4766}
+button{border:0;border-radius:18px;background:#ffb52e;color:#34220a;font-weight:900;font-size:18px;padding:13px 24px}
+h1{margin:0 0 8px;font-size:28px}p{line-height:1.45}
+</style>
+</head>
+<body>
+<div id="hud"><div class="pill">🐾 <span id="score">0</span></div><div class="pill">🦴 <span id="bones">0</span></div></div>
+<div id="help">Swipe ◀ ▶ to move · Swipe up to jump</div>
+<div id="overlay"><div class="panel"><h1>🐶 Puppy Run Adventure</h1><p>Collect shiny bones and dodge the crates!</p><button id="start">START RUN</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bdcff); scene.fog=new THREE.Fog(0x9bdcff,22,65);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,100); camera.position.set(0,5.2,9); camera.lookAt(0,1,-5);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.shadowMap.enabled=true; document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x7e9b63,2)); const sun=new THREE.DirectionalLight(0xffffff,2.4); sun.position.set(-4,9,5); sun.castShadow=true; scene.add(sun);
+const mat=(c,r=.8)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const grass=mat(0x68c66a), road=mat(0x555f6b), white=mat(0xffffff), brown=mat(0xb8753d), dark=mat(0x30251f), pink=mat(0xff9db5), gold=mat(0xffcf35);
+const ground=new THREE.Mesh(new THREE.BoxGeometry(30,.2,100),grass); ground.position.set(0,-.2,-30); ground.receiveShadow=true; scene.add(ground);
+const track=new THREE.Mesh(new THREE.BoxGeometry(8,.12,100),road); track.position.set(0,-.08,-30); scene.add(track);
+for(let z=8;z>-75;z-=6){for(let x of [-1.33,1.33]){let stripe=new THREE.Mesh(new THREE.BoxGeometry(.08,.02,2.5),white);stripe.position.set(x,0,z);scene.add(stripe)}}
+function puppy(){
+ const g=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.SphereGeometry(.58,24,18),brown);body.scale.set(1.15,.8,1.35);body.position.y=.78;body.castShadow=true;g.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.48,24,18),brown);head.position.set(0,1.45,-.38);head.castShadow=true;g.add(head);
+ for(let s of [-1,1]){let ear=new THREE.Mesh(new THREE.SphereGeometry(.2,16,12),dark);ear.scale.set(.65,1.5,.55);ear.position.set(s*.38,1.47,-.3);ear.rotation.z=s*.35;g.add(ear);
+ let eye=new THREE.Mesh(new THREE.SphereGeometry(.055,12,8),dark);eye.position.set(s*.17,1.52,-.79);g.add(eye)}
+ let muzzle=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),white);muzzle.scale.set(1,.65,.8);muzzle.position.set(0,1.28,-.78);g.add(muzzle);
+ let nose=new THREE.Mesh(new THREE.SphereGeometry(.075,12,8),dark);nose.position.set(0,1.34,-.96);g.add(nose);
+ for(let s of [-1,1]){let leg=new THREE.Mesh(new THREE.CylinderGeometry(.12,.15,.48,12),brown);leg.position.set(s*.36,.3,.25);g.add(leg);let leg2=leg.clone();leg2.position.z=-.48;g.add(leg2)}
+ let tail=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,.5,12),brown);tail.position.set(0,.95,.8);tail.rotation.x=-1;g.add(tail);
+ return g;
+}
+const dog=puppy();dog.position.set(0,0,3);scene.add(dog);
+const lanes=[-2.25,0,2.25];let lane=1,score=0,bones=0,active=false,jump=0,speed=.23,items=[];
+function spawn(){
+ const x=lanes[Math.floor(Math.random()*3)],z=-55;
+ if(Math.random()<.62){let b=new THREE.Mesh(new THREE.TorusGeometry(.22,.09,10,18),gold);b.rotation.x=Math.PI/2;b.position.set(x,.9,z);b.userData={type:'bone'};scene.add(b);items.push(b)}
+ else{let c=new THREE.Mesh(new THREE.BoxGeometry(.9,.9,.9),mat(0xc77b39));c.position.set(x,.45,z);c.castShadow=true;c.userData={type:'crate'};scene.add(c);items.push(c)}
+}
+let spawnTimer=0;const scoreEl=document.getElementById('score'),boneEl=document.getElementById('bones'),overlay=document.getElementById('overlay');
+function reset(){items.forEach(o=>scene.remove(o));items=[];lane=1;dog.position.x=0;score=0;bones=0;jump=0;speed=.23;spawnTimer=0;scoreEl.textContent='0';boneEl.textContent='0';active=true;overlay.style.display='none'}
+document.getElementById('start').onclick=reset;
+function move(d){if(active)lane=Math.max(0,Math.min(2,lane+d))}
+let startX=0,startY=0;addEventListener('touchstart',e=>{startX=e.touches[0].clientX;startY=e.touches[0].clientY},{passive:true});
+addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-startX,dy=e.changedTouches[0].clientY-startY;if(Math.abs(dx)>25)move(dx>0?1:-1);else if(dy<-25&&active&&jump===0)jump=.01},{passive:true});
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')move(-1);if(e.key==='ArrowRight'||e.key==='d')move(1);if((e.key==='ArrowUp'||e.key===' ')&&active&&jump===0)jump=.01});
+let last=0;
+function animate(t){requestAnimationFrame(animate);let dt=Math.min((t-last)/16.67,2)||1;last=t;
+ if(active){dog.position.x+=(lanes[lane]-dog.position.x)*.22;dog.rotation.z=(lanes[lane]-dog.position.x)*-.08;
+ if(jump>0){jump+=.055*dt;dog.position.y=Math.sin(Math.min(jump,Math.PI)) *1.55;if(jump>=Math.PI){jump=0;dog.position.y=0}}
+ spawnTimer+=dt;if(spawnTimer>34){spawn();spawnTimer=0}
+ for(let i=items.length-1;i>=0;i--){let o=items[i];o.position.z+=speed*dt;if(o.userData.type==='bone')o.rotation.y+=.08*dt;
+ if(Math.abs(o.position.z-dog.position.z)<.85&&Math.abs(o.position.x-dog.position.x)<.8){
+ if(o.userData.type==='bone'){bones++;boneEl.textContent=bones;scene.remove(o);items.splice(i,1);continue}
+ if(dog.position.y<.7){active=false;overlay.style.display='grid';overlay.querySelector('h1').textContent='Run Over! 🐾';overlay.querySelector('p').textContent=`Score: ${score} · Bones: ${bones}`;document.getElementById('start').textContent='PLAY AGAIN';}
+ else{scene.remove(o);items.splice(i,1);continue}
+ }
+ if(o.position.z>8){scene.remove(o);items.splice(i,1)}
+ }
+ score++;scoreEl.textContent=score;speed=Math.min(.42,.23+score/5000);
+ }
+ renderer.render(scene,camera)}
+requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
